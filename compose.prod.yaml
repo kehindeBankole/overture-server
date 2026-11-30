@@ -1,0 +1,58 @@
+# One deployed environment per stack (STACK_NAME keeps containers and volumes apart).
+# No proxy here: the app binds to localhost and the host's Caddy forwards to it.
+name: ${STACK_NAME:-overture-staging}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER} -d ${DB_NAME}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: ${STACK_NAME:-overture-staging}-api:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+    ports:
+      - '127.0.0.1:${APP_PORT:-3100}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Nightly pg_dump to R2; the last 7 are also kept on the server.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    entrypoint: ['/bin/sh', '/backup.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: ${DB_NAME}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      BACKUP_BUCKET: ${BACKUP_BUCKET}
+      BACKUP_PREFIX: ${BACKUP_PREFIX:-_backups/postgres}
+      AWS_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_SECRET_ACCESS_KEY}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  backups:

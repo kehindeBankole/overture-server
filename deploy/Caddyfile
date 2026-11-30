@@ -1,0 +1,7 @@
+# Site block for the host's Caddy (/etc/caddy/Caddyfile). Caddy handles HTTPS itself,
+# so if the domain is on Cloudflare the record must be DNS-only, not proxied.
+# WebSocket upgrades on /ws pass through reverse_proxy without extra config.
+api.example.com {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:3100
+}
