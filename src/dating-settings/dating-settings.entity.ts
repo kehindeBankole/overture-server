@@ -1,0 +1,71 @@
+import {
+  Check,
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  OneToOne,
+  PrimaryColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { UserEntity } from '../users/user.entity.js';
+
+export const DATING_MODES = ['agent', 'discovery', 'manual'] as const;
+export type DatingMode = (typeof DATING_MODES)[number];
+export const SHARED_TOPICS = [
+  'job',
+  'neighbourhood',
+  'family_plans',
+  'faith',
+] as const;
+export type SharedTopic = (typeof SHARED_TOPICS)[number];
+
+// Created on the first PATCH, not at sign-up: no row means nothing chosen yet.
+@Entity({ name: 'dating_settings' })
+// Enforced in Postgres so Agent mode can't exist without consent, whatever the app
+// code does (bugs, races, manual SQL).
+@Check(
+  'agent_mode_requires_opt_in',
+  `"mode" IS DISTINCT FROM 'agent' OR "agent_opt_in"`,
+)
+export class DatingSettingsEntity {
+  @PrimaryColumn({ name: 'user_id', type: 'uuid' })
+  userId: string;
+
+  @OneToOne(() => UserEntity, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
+  user?: UserEntity;
+
+  /** Null until the user picks a mode. */
+  @Column({ type: 'varchar', length: 16, nullable: true })
+  mode: DatingMode | null;
+
+  @Column({ name: 'agent_opt_in', type: 'boolean', default: false })
+  agentOptIn: boolean;
+
+  @Column({ name: 'agent_consent_at', type: 'timestamptz', nullable: true })
+  agentConsentAt: Date | null;
+
+  @Column({
+    name: 'agent_consent_version',
+    type: 'varchar',
+    length: 32,
+    nullable: true,
+  })
+  agentConsentVersion: string | null;
+
+  @Column({
+    name: 'shared_topics',
+    type: 'varchar',
+    length: 32,
+    array: true,
+    default: '{}',
+  })
+  sharedTopics: SharedTopic[];
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt: Date;
+}
