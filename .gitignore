@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# Local photo storage (STORAGE_DRIVER=local)
+storage/
+*.tsbuildinfo
+
+# Private planning notes
+/docs/
+/PRD.md
