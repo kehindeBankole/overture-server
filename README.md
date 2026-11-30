@@ -51,3 +51,5 @@ bun run migration:run      # also: migration:revert, migration:show
 ```bash
 DEPLOY_HOST=user@host bun run deploy
 ```
+
+Pushes to `main` do this automatically through `.github/workflows/deploy.yml`: lint, type-check and both test suites run against a fresh Postgres and Mailpit, then the same script deploys to staging. It needs three repository secrets: `DEPLOY_HOST`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan <host>`).
