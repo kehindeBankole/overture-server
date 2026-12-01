@@ -51,6 +51,14 @@ export class NotificationsService {
     });
   }
 
+  // For changes that hide notifications without the user touching them, e.g. a block.
+  async refreshBadge(userId: string): Promise<void> {
+    this.realtime.sendTo(userId, {
+      event: 'notifications.changed',
+      data: { unreadCount: await this.notifications.countUnread(userId) },
+    });
+  }
+
   unreadCount(userId: string): Promise<number> {
     return this.notifications.countUnread(userId);
   }

@@ -17,7 +17,7 @@ const PASS_COOLDOWN = '30 days';
 // Applied on every read so the list never shows something that is no longer true.
 // A like still counts while the actor likes $1 and $1 hasn't liked, saved, recently
 // passed or matched them (same rule as Home's likesYouCount). A match counts until
-// it is unmatched.
+// it is unmatched. A block hides the like; it also unmatches, which hides the match.
 const STILL_TRUE = `(
   (n.type = 'like_received'
     AND EXISTS (SELECT 1 FROM swipes theirs
@@ -29,7 +29,10 @@ const STILL_TRUE = `(
                             OR mine.decided_at > now() - interval '${PASS_COOLDOWN}'))
     AND NOT EXISTS (SELECT 1 FROM matches m
                      WHERE m.user_a_id = LEAST($1::uuid, n.actor_id)
-                       AND m.user_b_id = GREATEST($1::uuid, n.actor_id)))
+                       AND m.user_b_id = GREATEST($1::uuid, n.actor_id))
+    AND NOT EXISTS (SELECT 1 FROM blocks b
+                     WHERE (b.blocker_id = $1 AND b.blocked_id = n.actor_id)
+                        OR (b.blocker_id = n.actor_id AND b.blocked_id = $1)))
   OR
   (n.type = 'new_match'
     AND EXISTS (SELECT 1 FROM matches m
