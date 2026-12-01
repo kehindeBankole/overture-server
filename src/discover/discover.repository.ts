@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { DatingMode } from '../dating-settings/dating-settings.entity.js';
+import { lockPair } from '../matches/pair-lock.js';
 import {
   PERSON_COLUMNS,
   PERSON_DETAIL_COLUMNS,
@@ -38,6 +39,9 @@ const ELIGIBLE = `
                    WHERE um.user_a_id = LEAST($1::uuid, u.id)
                      AND um.user_b_id = GREATEST($1::uuid, u.id)
                      AND um.unmatched_at IS NOT NULL)
+  AND NOT EXISTS (SELECT 1 FROM blocks b        -- no block, in either direction
+                   WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
+                      OR (b.blocker_id = u.id AND b.blocked_id = $1))
 `;
 
 // Plain SQL rather than the query builder so each filter reads like the rule it
@@ -165,10 +169,7 @@ export class DiscoverRepository {
     targetId: string,
   ): Promise<'unliked' | 'matched' | 'not_liked'> {
     return this.db.transaction(async (tx) => {
-      const [userAId, userBId] = [swiperId, targetId].sort();
-      await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-        `match:${userAId}:${userBId}`,
-      ]);
+      const [userAId, userBId] = await lockPair(tx, swiperId, targetId);
       const matched = await tx.query<unknown[]>(
         `SELECT 1 FROM matches WHERE user_a_id = $1 AND user_b_id = $2`,
         [userAId, userBId],
@@ -270,19 +271,29 @@ export class DiscoverRepository {
   }
 
   /**
-   * Records a like and creates the match if it is mutual. Returns the match id or null.
+   * Records a like and creates the match if it is mutual. Returns the match id (null if
+   * not mutual), or blocked: true if either person blocked the other.
    *
    * Without the lock, two people liking each other at the same moment would each check
    * for the other's uncommitted like, both see nothing, and no match would be made. The
    * advisory lock is per pair and released at commit, so the second request waits and
    * then sees the first like. The unique index on matches is a second safeguard.
    */
-  async like(swiperId: string, targetId: string): Promise<string | null> {
+  async like(
+    swiperId: string,
+    targetId: string,
+  ): Promise<{ blocked: true } | { blocked: false; matchId: string | null }> {
     return this.db.transaction(async (tx) => {
-      const [userAId, userBId] = [swiperId, targetId].sort();
-      await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-        `match:${userAId}:${userBId}`,
-      ]);
+      const [userAId, userBId] = await lockPair(tx, swiperId, targetId);
+      // The caller's eligibility check ran before the lock, so a block may have
+      // landed since. Checked again here, where a block can't interleave.
+      const blocked = await tx.query<unknown[]>(
+        `SELECT 1 FROM blocks
+          WHERE (blocker_id = $1 AND blocked_id = $2)
+             OR (blocker_id = $2 AND blocked_id = $1)`,
+        [swiperId, targetId],
+      );
+      if (blocked.length) return { blocked: true };
       await saveDecision(tx, swiperId, targetId, 'like');
 
       const likedBack = await tx.query<unknown[]>(
@@ -290,7 +301,7 @@ export class DiscoverRepository {
           WHERE swiper_id = $1 AND target_id = $2 AND decision = 'like'`,
         [targetId, swiperId],
       );
-      if (likedBack.length === 0) return null;
+      if (likedBack.length === 0) return { blocked: false, matchId: null };
 
       // Liking again after a match returns the existing match.
       const [match] = await tx.query<{ id: string }[]>(
@@ -300,7 +311,7 @@ export class DiscoverRepository {
          RETURNING id`,
         [userAId, userBId],
       );
-      return match.id;
+      return { blocked: false, matchId: match.id };
     });
   }
 }

@@ -13,6 +13,8 @@ import {
 import { SwipeEntity } from '../discover/swipe.entity.js';
 import { MatchEntity } from '../matches/match.entity.js';
 import { PhotoEntity } from '../photos/photo.entity.js';
+import { BlockEntity } from '../safety/block.entity.js';
+import { ReportEntity } from '../safety/report.entity.js';
 import { UserEntity } from '../users/user.entity.js';
 
 // Used only by the TypeORM CLI. It runs outside Nest, so it validates process.env with
@@ -27,6 +29,8 @@ export default new DataSource({
   password: env.DB_PASSWORD,
   database: env.DB_NAME,
   entities: [
+    BlockEntity,
+    ReportEntity,
     UserEntity,
     DatingSettingsEntity,
     PasswordResetEntity,

@@ -94,7 +94,9 @@ export class DiscoverService {
 
   async like(userId: string, targetId: string): Promise<LikeResultDto> {
     await this.assertCanDecide(userId, targetId);
-    const matchId = await this.discover.like(userId, targetId);
+    const result = await this.discover.like(userId, targetId);
+    if (result.blocked) throw unavailable();
+    const { matchId } = result;
     if (!matchId) {
       await this.notifications.likeReceived(targetId, userId);
       return { matched: false };
@@ -208,11 +210,7 @@ export class DiscoverService {
   ): Promise<Viewer> {
     const viewer = await this.viewer(userId);
     if (!(await this.discover.isEligible(viewer, targetId))) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.NOT_FOUND,
-        'This person is no longer available.',
-      );
+      throw unavailable();
     }
     return viewer;
   }
@@ -245,3 +243,10 @@ export class DiscoverService {
     };
   }
 }
+
+const unavailable = () =>
+  new AppException(
+    HttpStatus.NOT_FOUND,
+    ErrorCode.NOT_FOUND,
+    'This person is no longer available.',
+  );

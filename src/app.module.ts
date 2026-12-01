@@ -20,6 +20,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { PHOTOS_DISK } from './photos/photo-urls.js';
 import { PhotosModule } from './photos/photos.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
+import { SafetyModule } from './safety/safety.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -94,6 +95,7 @@ import { UsersModule } from './users/users.module.js';
     PhotosModule,
     ChatModule,
     RealtimeModule,
+    SafetyModule,
     HomeModule,
     NotificationsModule,
   ],
