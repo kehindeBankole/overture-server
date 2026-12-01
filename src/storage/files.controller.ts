@@ -13,7 +13,6 @@ export class FilesController {
   constructor(@InjectDisk(PHOTOS_DISK) private readonly disk: StorageDisk) {}
 
   @Get()
-  // passthrough: serveSignedUrl sets headers on res while Nest still sends the returned stream.
   serve(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     return serveSignedUrl(this.disk, { req, res });
   }
