@@ -8,7 +8,7 @@ coverage/
 *.log
 
 # Local photo storage (STORAGE_DRIVER=local)
-storage/
+/storage/
 *.tsbuildinfo
 
 # Private planning notes
