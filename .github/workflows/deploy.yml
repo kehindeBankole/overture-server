@@ -1,8 +1,10 @@
 name: Test and deploy
 
+# main deploys to staging. A v* tag on main deploys to production, after approval.
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -36,7 +38,7 @@ jobs:
       - run: DB_NAME=ai_dating_test bun run migration:run
       - run: bun run test:e2e
 
-  deploy:
+  deploy-staging:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -58,4 +60,33 @@ jobs:
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_ENV: staging
+          SKIP_TESTS: '1'
+
+  deploy-production:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # Its own secrets, so a missing one fails instead of falling back to staging's.
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Only release commits that are on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Set up SSH
+        run: |
+          test -n "${{ secrets.PROD_DEPLOY_HOST }}" || { echo "Production secrets are not set"; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.PROD_DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.PROD_DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
+      - name: Deploy
+        run: bash scripts/deploy.sh
+        env:
+          DEPLOY_HOST: ${{ secrets.PROD_DEPLOY_HOST }}
+          DEPLOY_ENV: production
           SKIP_TESTS: '1'
