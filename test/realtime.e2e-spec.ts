@@ -153,6 +153,15 @@ describe('realtime /ws (e2e)', () => {
     });
   });
 
+  it('a block removes the chat live on both phones, like an unmatch', async () => {
+    const { ada, bo, matchId } = await matched();
+    const adaLive = await connect(ada.token);
+    const boLive = await connect(bo.token);
+    await http().post(`/people/${ada.id}/block`).set(as(bo)).expect(204);
+    expect(await adaLive.next('match.removed')).toEqual({ matchId });
+    expect(await boLive.next('match.removed')).toEqual({ matchId });
+  });
+
   it('a like shows up live as a notification, with the badge count', async () => {
     const { ada, bo } = await matchedPair();
     const adaLive = await connect(ada.token);
