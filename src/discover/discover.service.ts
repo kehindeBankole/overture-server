@@ -5,6 +5,7 @@ import { DatingSettingsService } from '../dating-settings/dating-settings.servic
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PhotoUrls } from '../photos/photo-urls.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { RecommendationQueue } from '../recommendations/recommendation-queue.js';
 import { PhotosRepository } from '../photos/photos.repository.js';
 import { onboardingStep } from '../users/onboarding-step.js';
 import {
@@ -36,6 +37,7 @@ export class DiscoverService {
     private readonly photoUrls: PhotoUrls,
     private readonly realtime: RealtimeGateway,
     private readonly notifications: NotificationsService,
+    private readonly recommendations: RecommendationQueue,
   ) {}
 
   // Decided people drop out of the candidates, so each call returns the next batch.
@@ -53,12 +55,20 @@ export class DiscoverService {
   }
 
   private async feedFor(viewer: Viewer): Promise<DiscoverFeedDto> {
+    const useRanking = usesAi(viewer);
     const [rows, passedCount] = await Promise.all([
-      this.discover.findCandidates(viewer, FEED_SIZE),
+      this.discover.findCandidates(viewer, FEED_SIZE, useRanking),
       this.discover.countPassed(viewer),
     ]);
+    // Unranked people only show once the ranked ones run out, or when someone new
+    // joined since the last run: either way it's time for another.
+    if (useRanking && rows.some((row) => row.aiRank === null)) {
+      await this.recommendations.request(viewer.id);
+    }
     return {
-      cards: await Promise.all(rows.map((row) => this.toProfile(viewer, row))),
+      cards: await Promise.all(
+        rows.map((row) => this.toProfile(viewer, row, row.aiReasons)),
+      ),
       passedCount,
     };
   }
@@ -80,6 +90,7 @@ export class DiscoverService {
   private async toProfile(
     viewer: Viewer,
     row: PersonProfileRow,
+    aiReasons: string[] | null = null,
   ): Promise<PersonProfileDto> {
     const photoUrls = await Promise.all(
       row.photoKeys.map((key) => this.photoUrls.urlFor(key)),
@@ -88,7 +99,7 @@ export class DiscoverService {
       row,
       new Date(),
       photoUrls,
-      reasonsFor(viewer.facts, row, viewer.mode),
+      aiReasons ?? reasonsFor(viewer.facts, row, viewer.mode),
     );
   }
 
@@ -217,7 +228,7 @@ export class DiscoverService {
 
   // Discover requires finished onboarding: until then there is nothing to filter on,
   // and the user would be invisible to everyone else anyway.
-  private async viewer(userId: string): Promise<Viewer> {
+  async viewer(userId: string): Promise<Viewer> {
     const profile = await this.users.findProfile(userId);
     const settings = await this.datingSettings.getMine(userId);
     const photoCount = await this.photos.countForUser(userId);
@@ -243,6 +254,9 @@ export class DiscoverService {
     };
   }
 }
+
+export const usesAi = (viewer: Viewer) =>
+  viewer.mode === 'discovery' || viewer.mode === 'agent';
 
 const unavailable = () =>
   new AppException(

@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, type Repository } from 'typeorm';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-code.js';
+import { RecommendationQueue } from '../recommendations/recommendation-queue.js';
 import { DatingSettingsEntity } from './dating-settings.entity.js';
 import type { UpdateDatingSettings } from './dating-settings.schemas.js';
 
@@ -13,6 +14,7 @@ export type DatingSettings = Pick<
   | 'agentConsentAt'
   | 'agentConsentVersion'
   | 'sharedTopics'
+  | 'lookingFor'
 >;
 
 // Used until the first save. Consent is off unless explicitly stored as on.
@@ -22,6 +24,7 @@ const DEFAULTS: DatingSettings = {
   agentConsentAt: null,
   agentConsentVersion: null,
   sharedTopics: [],
+  lookingFor: null,
 };
 
 const CHECK_VIOLATION = '23514'; // Postgres: a CHECK constraint rejected the row
@@ -31,6 +34,7 @@ export class DatingSettingsService {
   constructor(
     @InjectRepository(DatingSettingsEntity)
     private readonly rows: Repository<DatingSettingsEntity>,
+    private readonly recommendations: RecommendationQueue,
   ) {}
 
   async getMine(userId: string): Promise<DatingSettings> {
@@ -71,6 +75,9 @@ export class DatingSettingsService {
       }
       throw error;
     }
+    if (changes.mode !== undefined || changes.lookingFor !== undefined) {
+      await this.recommendations.request(userId);
+    }
     return this.getMine(userId);
   }
 }
@@ -90,5 +97,6 @@ function pick(row: DatingSettingsEntity): DatingSettings {
     agentConsentAt: row.agentConsentAt,
     agentConsentVersion: row.agentConsentVersion,
     sharedTopics: row.sharedTopics,
+    lookingFor: row.lookingFor,
   };
 }

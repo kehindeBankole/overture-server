@@ -8,12 +8,16 @@ import {
   type FullProfile,
   type Profile,
 } from './user.js';
+import { RecommendationQueue } from '../recommendations/recommendation-queue.js';
 import { UsersRepository } from './users.repository.js';
 import type { UpdateProfile } from './users.schemas.js';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly users: UsersRepository) {}
+  constructor(
+    private readonly users: UsersRepository,
+    private readonly recommendations: RecommendationQueue,
+  ) {}
 
   async getProfile(userId: string): Promise<FullProfile> {
     const profile = await this.users.findProfile(userId);
@@ -39,6 +43,7 @@ export class UsersService {
       status,
     });
     if (!saved) throw new NotFoundException('Profile not found'); // deleted concurrently
+    await this.recommendations.request(userId);
     return saved;
   }
 

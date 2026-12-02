@@ -13,6 +13,8 @@ import {
 import { SwipeEntity } from '../discover/swipe.entity.js';
 import { MatchEntity } from '../matches/match.entity.js';
 import { PhotoEntity } from '../photos/photo.entity.js';
+import { RecommendationRunEntity } from '../recommendations/recommendation-run.entity.js';
+import { RecommendationEntity } from '../recommendations/recommendation.entity.js';
 import { BlockEntity } from '../safety/block.entity.js';
 import { ReportEntity } from '../safety/report.entity.js';
 import { UserEntity } from '../users/user.entity.js';
@@ -42,6 +44,8 @@ export default new DataSource({
     MessageReactionEntity,
     RefreshTokenEntity,
     RevokedRefreshFamilyEntity,
+    RecommendationEntity,
+    RecommendationRunEntity,
   ],
   // Next to this file: src/database/migrations/*.ts with the CLI in development,
   // dist/database/migrations/*.js inside the production image.

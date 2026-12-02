@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { DATING_MODES, SHARED_TOPICS } from './dating-settings.entity.js';
+import {
+  DATING_MODES,
+  LOOKING_FOR_MAX,
+  SHARED_TOPICS,
+} from './dating-settings.entity.js';
 
 // Bump when the agent consent text changes; users must then consent again.
 export const CURRENT_AGENT_CONSENT_VERSION = '2026-11-27';
@@ -18,6 +22,14 @@ export const updateDatingSettingsSchema = z
       .refine((topics) => new Set(topics).size === topics.length, {
         error: 'Each topic can only be chosen once.',
       }),
+    lookingFor: z
+      .string({ error: 'Describe what you are looking for in text.' })
+      .trim()
+      .max(LOOKING_FOR_MAX, {
+        error: `Keep it under ${LOOKING_FOR_MAX} characters.`,
+      })
+      .nullable()
+      .transform((text) => text || null),
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, {
