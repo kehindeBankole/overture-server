@@ -179,6 +179,15 @@ describe('AI-ranked Discovery feed (e2e)', () => {
     expect(me.body.datingSettings.lookingFor).toBe('A Lagos foodie');
     const seenByBo = await http().get(`/people/${ada.id}`).set(as(bo));
     expect(JSON.stringify(seenByBo.body)).not.toContain('Lagos foodie');
+
+    for (const clear of ['   ', '', null]) {
+      const res = await http()
+        .patch('/me/dating-settings')
+        .set(as(ada))
+        .send({ lookingFor: clear })
+        .expect(200);
+      expect(res.body.lookingFor).toBeNull();
+    }
   });
   it('re-ranks overnight only people who swiped in the last week', async () => {
     await feed(ada);
