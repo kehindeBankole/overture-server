@@ -9,7 +9,8 @@ const STALE_RUN = '10 minutes';
 
 export interface ClaimedRun {
   userId: string;
-  startedAt: Date;
+  // Text, not a Date: a Date drops the microseconds finish() compares against.
+  startedAt: string;
 }
 
 @Injectable()
@@ -53,7 +54,7 @@ export class RecommendationQueue {
                ORDER BY requested_at
                LIMIT $1
                FOR UPDATE SKIP LOCKED)
-        RETURNING user_id AS "userId", started_at AS "startedAt"`,
+        RETURNING user_id AS "userId", started_at::text AS "startedAt"`,
       [limit, STALE_RUN, COOLDOWN],
     );
     return runs;
@@ -65,7 +66,7 @@ export class RecommendationQueue {
   ): Promise<void> {
     await this.db.query(
       `UPDATE recommendation_runs
-          SET requested_at = CASE WHEN requested_at > $2 THEN requested_at END,
+          SET requested_at = CASE WHEN requested_at > $2::timestamptz THEN requested_at END,
               started_at = NULL, finished_at = now(), model = $3, error = $4
         WHERE user_id = $1`,
       [run.userId, run.startedAt, outcome.model, outcome.error?.slice(0, 500)],
