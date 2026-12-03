@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity.js';
 
-export const MATCH_SOURCES = ['discover'] as const;
+export const MATCH_SOURCES = ['discover', 'agent_intro'] as const;
 export type MatchSource = (typeof MATCH_SOURCES)[number];
 
 // One row per pair, smaller id first, so the unique index rejects a duplicate in

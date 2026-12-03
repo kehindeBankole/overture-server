@@ -55,6 +55,7 @@ describe('chat (e2e)', () => {
       newMatches: [
         {
           matchId,
+          source: 'discover',
           matchedAt: expect.any(String),
           person: expect.objectContaining({ displayName: 'Bo' }),
         },
@@ -89,6 +90,7 @@ describe('chat (e2e)', () => {
     expect(boSees.conversations).toEqual([
       {
         matchId,
+        source: 'discover',
         person: expect.objectContaining({ displayName: 'Ada' }),
         lastMessage: expect.objectContaining({
           text: 'Hi Bo! Jollof debate?',

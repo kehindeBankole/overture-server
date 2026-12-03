@@ -1,3 +1,4 @@
+import { AgentLifecycle } from '../agents/agent-lifecycle.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, type Repository } from 'typeorm';
@@ -35,6 +36,7 @@ export class DatingSettingsService {
     @InjectRepository(DatingSettingsEntity)
     private readonly rows: Repository<DatingSettingsEntity>,
     private readonly recommendations: RecommendationQueue,
+    private readonly agents: AgentLifecycle,
   ) {}
 
   async getMine(userId: string): Promise<DatingSettings> {
@@ -58,7 +60,8 @@ export class DatingSettingsService {
     }
 
     // Validate the merged result (stored values plus changes) to give a clear error.
-    const result = { ...(await this.getMine(userId)), ...write };
+    const before = await this.getMine(userId);
+    const result = { ...before, ...write };
     if (result.mode === 'agent' && !result.agentOptIn) throw consentRequired();
 
     try {
@@ -74,6 +77,9 @@ export class DatingSettingsService {
         throw consentRequired();
       }
       throw error;
+    }
+    if (before.mode === 'agent' && result.mode !== 'agent') {
+      await this.agents.endAllFor(userId, 'mode_changed');
     }
     if (changes.mode !== undefined || changes.lookingFor !== undefined) {
       await this.recommendations.request(userId);

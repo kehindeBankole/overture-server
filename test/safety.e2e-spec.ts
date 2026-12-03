@@ -125,10 +125,7 @@ describe('block and report (e2e)', () => {
     await block(ada, bo).expect(204);
     await block(ada, bo).expect(204);
     await block(ada, ada).expect(400);
-    await http()
-      .post(`/people/${randomUUID()}/block`)
-      .set(as(ada))
-      .expect(404);
+    await http().post(`/people/${randomUUID()}/block`).set(as(ada)).expect(404);
   });
 
   it('lists blocked people, and unblocking brings them back to Discover but not the match', async () => {

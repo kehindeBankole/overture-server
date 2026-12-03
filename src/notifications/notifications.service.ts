@@ -80,6 +80,38 @@ export class NotificationsService {
     );
   }
 
+  async agentProposed(
+    userId: string,
+    actorId: string,
+    conversationId: string,
+  ): Promise<void> {
+    await this.announce(
+      userId,
+      await this.notifications.addAgent(
+        userId,
+        'agent_proposed',
+        actorId,
+        conversationId,
+      ),
+    );
+  }
+
+  async agentIntro(
+    userId: string,
+    actorId: string,
+    conversationId: string,
+  ): Promise<void> {
+    await this.announce(
+      userId,
+      await this.notifications.addAgent(
+        userId,
+        'agent_intro',
+        actorId,
+        conversationId,
+      ),
+    );
+  }
+
   @Cron(CronExpression.EVERY_DAY_AT_4AM)
   async purgeOld(): Promise<void> {
     const deleted = await this.notifications.purgeOlderThan(KEEP_DAYS);
@@ -117,15 +149,24 @@ export class NotificationsService {
       read: row.readAt !== null,
     };
     if (row.type === 'like_received') return { ...base, type: 'like_received' };
+    const person = toPersonCard(
+      row,
+      new Date(),
+      await this.photoUrls.urlFor(row.photoKey),
+    );
+    if (row.type === 'agent_proposed' || row.type === 'agent_intro') {
+      return {
+        ...base,
+        type: row.type,
+        conversationId: row.conversationId!,
+        person,
+      };
+    }
     return {
       ...base,
       type: 'new_match',
       matchId: row.matchId!,
-      person: toPersonCard(
-        row,
-        new Date(),
-        await this.photoUrls.urlFor(row.photoKey),
-      ),
+      person,
     };
   }
 }

@@ -1,3 +1,4 @@
+import { AgentLifecycle } from '../agents/agent-lifecycle.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-code.js';
@@ -16,6 +17,7 @@ export class SafetyService {
     private readonly photoUrls: PhotoUrls,
     private readonly realtime: RealtimeGateway,
     private readonly notifications: NotificationsService,
+    private readonly agents: AgentLifecycle,
   ) {}
 
   // Blocking is idempotent and answers the same whether or not they blocked you
@@ -87,6 +89,7 @@ export class SafetyService {
       );
     }
     const { endedMatchId } = await this.safety.block(userId, targetId, report);
+    await this.agents.endPair(userId, targetId);
 
     // The blocked person sees an ordinary unmatch, never that it was a block.
     if (endedMatchId) {

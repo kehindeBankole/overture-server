@@ -15,7 +15,7 @@ import type { User } from '../users/user.js';
 export type RealtimeEvent =
   | { event: 'message.new'; data: unknown }
   | { event: 'unread.changed'; data: { totalUnread: number } }
-  | { event: 'match.new'; data: { matchId: string } }
+  | { event: 'match.new'; data: { matchId: string; source: string } }
   | { event: 'match.removed'; data: { matchId: string } }
   | {
       event: 'notification.new';
@@ -26,7 +26,11 @@ export type RealtimeEvent =
       event: 'message.reaction';
       data: { matchId: string; messageId: string; reactions: unknown };
     }
-  | { event: 'typing'; data: { matchId: string; isTyping: boolean } };
+  | { event: 'typing'; data: { matchId: string; isTyping: boolean } }
+  | { event: 'agent.conversation.updated'; data: unknown }
+  | { event: 'agent.status.changed'; data: { status: string } }
+  | { event: 'agent.proposed'; data: { conversationId: string } }
+  | { event: 'agent.intro.suggested'; data: { conversationId: string } };
 
 type ClientEventHandler = (userId: string, data: unknown) => Promise<void>;
 

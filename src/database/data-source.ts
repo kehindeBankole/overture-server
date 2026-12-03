@@ -1,5 +1,10 @@
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
+import {
+  AgentConversationEntity,
+  AgentConversationSideEntity,
+  AgentMessageEntity,
+} from '../agents/agent-conversation.entity.js';
 import { envSchema } from '../config/env.schema.js';
 import { MessageReactionEntity } from '../chat/message-reaction.entity.js';
 import { MessageEntity } from '../chat/message.entity.js';
@@ -46,6 +51,9 @@ export default new DataSource({
     RevokedRefreshFamilyEntity,
     RecommendationEntity,
     RecommendationRunEntity,
+    AgentConversationEntity,
+    AgentConversationSideEntity,
+    AgentMessageEntity,
   ],
   // Next to this file: src/database/migrations/*.ts with the CLI in development,
   // dist/database/migrations/*.js inside the production image.

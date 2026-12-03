@@ -37,9 +37,14 @@ export const envSchema = z
     // slow down password guessing. The e2e config raises it.
     AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(10),
 
-    // Ranks the Discovery feed. Without a key the feed stays newest first.
+    // AI for the Discovery feed and agents. Without the provider's key the feed stays
+    // newest first and agents stay idle.
+    AI_PROVIDER: z.enum(['anthropic']).default('anthropic'),
+    // Leave unset to use the provider's default model. AI_MODEL ranks the feed;
+    // AI_AGENT_MODEL runs agent conversations, which make far more calls.
+    AI_MODEL: z.string().min(1).optional(),
+    AI_AGENT_MODEL: z.string().min(1).optional(),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
-    AI_MODEL: z.string().min(1).default('claude-opus-5-5'),
   })
   // Provider-specific settings are required only for the selected provider.
   .superRefine((env, ctx) => {

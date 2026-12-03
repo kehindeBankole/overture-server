@@ -7,6 +7,7 @@ export interface NotificationRow extends PersonRow {
   notificationId: string;
   type: NotificationType;
   matchId: string | null;
+  conversationId: string | null;
   readAt: Date | null;
   createdAt: Date;
 }
@@ -37,6 +38,21 @@ const STILL_TRUE = `(
   (n.type = 'new_match'
     AND EXISTS (SELECT 1 FROM matches m
                  WHERE m.id = n.match_id AND m.unmatched_at IS NULL))
+  OR
+  -- Agent notifications show while there is still something to act on.
+  (n.type = 'agent_proposed'
+    AND EXISTS (SELECT 1 FROM agent_conversations c
+                  JOIN agent_conversation_sides me
+                    ON me.conversation_id = c.id AND me.user_id = $1
+                 WHERE c.id = n.agent_conversation_id AND c.stage = 'proposed'
+                   AND me.ended_at IS NULL AND me.go_ahead_at IS NULL))
+  OR
+  (n.type = 'agent_intro'
+    AND EXISTS (SELECT 1 FROM agent_conversations c
+                  JOIN agent_conversation_sides me
+                    ON me.conversation_id = c.id AND me.user_id = $1
+                 WHERE c.id = n.agent_conversation_id AND c.stage = 'intro'
+                   AND me.ended_at IS NULL AND me.intro_requested_at IS NULL))
 )`;
 
 @Injectable()
@@ -72,6 +88,20 @@ export class NotificationsRepository {
     return row.id;
   }
 
+  async addAgent(
+    userId: string,
+    type: 'agent_proposed' | 'agent_intro',
+    actorId: string,
+    conversationId: string,
+  ): Promise<string> {
+    const [row] = await this.db.query<{ id: string }[]>(
+      `INSERT INTO notifications (user_id, type, actor_id, agent_conversation_id)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [userId, type, actorId, conversationId],
+    );
+    return row.id;
+  }
+
   // Cursor is the id of the last notification on the previous page.
   async findForUser(
     userId: string,
@@ -81,6 +111,7 @@ export class NotificationsRepository {
   ): Promise<NotificationRow[]> {
     return this.db.query<NotificationRow[]>(
       `SELECT n.id AS "notificationId", n.type, n.match_id AS "matchId",
+              n.agent_conversation_id AS "conversationId",
               n.read_at AS "readAt", n.created_at AS "createdAt", ${PERSON_COLUMNS}
          FROM notifications n
          JOIN users u ON u.id = n.actor_id

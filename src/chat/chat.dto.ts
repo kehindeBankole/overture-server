@@ -1,3 +1,4 @@
+import type { MatchSource } from '../matches/match.entity.js';
 import type { PersonCardDto } from '../users/person-card.js';
 
 import type { Reaction } from './message-reaction.entity.js';
@@ -21,12 +22,15 @@ export interface MessageDto extends MessagePreviewDto {
 // A match with no messages yet.
 export interface NewMatchDto {
   matchId: string;
+  source: MatchSource;
   matchedAt: Date;
   person: PersonCardDto;
 }
 
 export interface ConversationDto {
   matchId: string;
+  // agent_intro: the app opens the chat with "Your agents introduced you".
+  source: MatchSource;
   person: PersonCardDto;
   lastMessage: MessagePreviewDto;
   unreadCount: number;

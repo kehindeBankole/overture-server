@@ -1,3 +1,4 @@
+import { AgentConversationEntity } from '../agents/agent-conversation.entity.js';
 import {
   Column,
   CreateDateColumn,
@@ -10,7 +11,12 @@ import {
 import { MatchEntity } from '../matches/match.entity.js';
 import { UserEntity } from '../users/user.entity.js';
 
-export const NOTIFICATION_TYPES = ['like_received', 'new_match'] as const;
+export const NOTIFICATION_TYPES = [
+  'like_received',
+  'new_match',
+  'agent_proposed',
+  'agent_intro',
+] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 // A row records the event. Whether it still shows is decided when the list is read,
@@ -51,6 +57,13 @@ export class NotificationEntity {
   @ManyToOne(() => MatchEntity, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'match_id' })
   match?: MatchEntity;
+
+  @Column({ name: 'agent_conversation_id', type: 'uuid', nullable: true })
+  agentConversationId: string | null;
+
+  @ManyToOne(() => AgentConversationEntity, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'agent_conversation_id' })
+  agentConversation?: AgentConversationEntity;
 
   @Column({ name: 'read_at', type: 'timestamptz', nullable: true })
   readAt: Date | null;

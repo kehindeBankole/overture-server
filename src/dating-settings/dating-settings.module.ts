@@ -1,3 +1,4 @@
+import { AgentLifecycleModule } from '../agents/agent-lifecycle.js';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { RecommendationQueueModule } from '../recommendations/recommendation-queue.js';
@@ -9,6 +10,7 @@ import { DatingSettingsService } from './dating-settings.service.js';
   imports: [
     TypeOrmModule.forFeature([DatingSettingsEntity]),
     RecommendationQueueModule,
+    AgentLifecycleModule,
   ],
   controllers: [DatingSettingsController],
   providers: [DatingSettingsService],
