@@ -1,0 +1,24 @@
+import { Module } from '@nestjs/common';
+import { DatingSettingsModule } from '../dating-settings/dating-settings.module.js';
+import { DiscoverModule } from '../discover/discover.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { ClaudeRanker } from './claude-ranker.js';
+import { RANKER } from './ranker.js';
+import { RecommendationQueueModule } from './recommendation-queue.js';
+import { RecommendationsRepository } from './recommendations.repository.js';
+import { RecommendationsService } from './recommendations.service.js';
+
+@Module({
+  imports: [
+    DiscoverModule,
+    UsersModule,
+    DatingSettingsModule,
+    RecommendationQueueModule,
+  ],
+  providers: [
+    RecommendationsService,
+    RecommendationsRepository,
+    { provide: RANKER, useClass: ClaudeRanker },
+  ],
+})
+export class RecommendationsModule {}

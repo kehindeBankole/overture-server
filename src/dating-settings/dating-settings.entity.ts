@@ -10,6 +10,8 @@ import {
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity.js';
 
+export const LOOKING_FOR_MAX = 300;
+
 export const DATING_MODES = ['agent', 'discovery', 'manual'] as const;
 export type DatingMode = (typeof DATING_MODES)[number];
 export const SHARED_TOPICS = [
@@ -62,6 +64,15 @@ export class DatingSettingsEntity {
     default: '{}',
   })
   sharedTopics: SharedTopic[];
+
+  // In the user's own words, for the AI that ranks their feed. Never shown to others.
+  @Column({
+    name: 'looking_for',
+    type: 'varchar',
+    length: LOOKING_FOR_MAX,
+    nullable: true,
+  })
+  lookingFor: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

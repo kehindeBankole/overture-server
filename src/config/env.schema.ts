@@ -36,6 +36,10 @@ export const envSchema = z
     // Auth requests (sign-in, sign-up, password reset) allowed per minute per IP, to
     // slow down password guessing. The e2e config raises it.
     AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(10),
+
+    // Ranks the Discovery feed. Without a key the feed stays newest first.
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    AI_MODEL: z.string().min(1).default('claude-opus-5-5'),
   })
   // Provider-specific settings are required only for the selected provider.
   .superRefine((env, ctx) => {

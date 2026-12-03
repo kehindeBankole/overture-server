@@ -7,13 +7,25 @@ import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
+import { RANKER, type Ranker } from '../src/recommendations/ranker.js';
 
 /** Boots the real app against the test database (see vitest.config.e2e.ts). */
-export async function createTestApp(): Promise<INestApplication<App>> {
+// Tests never call the real model, even when .env has a key.
+const noRanker: Ranker = {
+  enabled: false,
+  model: null,
+  rank: () => Promise.reject(new Error('No ranker in this test')),
+};
+
+export async function createTestApp(
+  options: { ranker?: Ranker } = {},
+): Promise<INestApplication<App>> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     // The real hash costs ~0.3 s and 128 MiB on purpose; tests use a cheap one.
     .overrideProvider(PasswordHasher)
     .useValue(new PasswordHasher({ logN: 10 }))
+    .overrideProvider(RANKER)
+    .useValue(options.ranker ?? noRanker)
     .compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app);

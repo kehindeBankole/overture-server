@@ -44,6 +44,7 @@ describe('/me/dating-settings (e2e)', () => {
       agentConsentAt: null,
       agentConsentVersion: null,
       sharedTopics: [],
+      lookingFor: null,
     });
     expect(await rows()).toBe(0);
   });

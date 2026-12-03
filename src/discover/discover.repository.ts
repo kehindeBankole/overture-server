@@ -21,6 +21,11 @@ export interface Viewer {
   facts: ReasonFacts;
 }
 
+export type FeedRow = PersonProfileRow & {
+  aiRank: number | null;
+  aiReasons: string[] | null;
+};
+
 // A passed person comes back into the feed after this long.
 const PASS_COOLDOWN = '30 days';
 
@@ -50,14 +55,20 @@ const ELIGIBLE = `
 export class DiscoverRepository {
   constructor(private readonly db: DataSource) {}
 
+  // With useRanking, people the AI ranked come first in its order and the rest follow
+  // newest first. Without it (Manual mode, and the AI's own input) newest first only.
   async findCandidates(
     viewer: Viewer,
     limit: number,
-  ): Promise<PersonProfileRow[]> {
-    return this.db.query<PersonProfileRow[]>(
-      `SELECT ${PERSON_COLUMNS}, ${PERSON_DETAIL_COLUMNS}
+    useRanking: boolean,
+  ): Promise<FeedRow[]> {
+    return this.db.query<FeedRow[]>(
+      `SELECT ${PERSON_COLUMNS}, ${PERSON_DETAIL_COLUMNS},
+              r.rank AS "aiRank", r.reasons AS "aiReasons"
          FROM users u
          JOIN dating_settings s ON s.user_id = u.id
+         LEFT JOIN recommendations r
+                ON $7 AND r.viewer_id = $1 AND r.candidate_id = u.id
         WHERE ${ELIGIBLE}
           AND NOT EXISTS (                -- not decided yet: a like is final, a save
                 SELECT 1 FROM swipes w    -- lives in Saved, a pass expires after 30 days
@@ -68,9 +79,9 @@ export class DiscoverRepository {
                 SELECT 1 FROM matches m
                  WHERE m.user_a_id = LEAST($1::uuid, u.id)
                    AND m.user_b_id = GREATEST($1::uuid, u.id))
-        ORDER BY u.created_at DESC        -- newest first (same for every mode, for now)
+        ORDER BY r.rank NULLS LAST, u.created_at DESC
         LIMIT $5`,
-      [...eligibleParams(viewer), limit, PASS_COOLDOWN],
+      [...eligibleParams(viewer), limit, PASS_COOLDOWN, useRanking],
     );
   }
 
