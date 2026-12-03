@@ -74,6 +74,14 @@ export class DatingSettingsEntity {
   })
   lookingFor: string | null;
 
+  // Runtime state of the agent, not a preference: kept out of the settings API.
+  @Column({ name: 'agent_paused', type: 'boolean', default: false })
+  agentPaused: boolean;
+
+  // When the agent last proposed people, so it proposes at most once a day.
+  @Column({ name: 'agent_proposed_at', type: 'timestamptz', nullable: true })
+  agentProposedAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

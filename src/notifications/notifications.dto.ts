@@ -17,8 +17,19 @@ export interface NewMatchNotificationDto {
   person: PersonCardDto;
 }
 
+// agent_proposed: "Your agent found someone to get to know: {name}."
+// agent_intro: "Your agent suggests an intro with {name}."
+export interface AgentNotificationDto {
+  id: string;
+  type: 'agent_proposed' | 'agent_intro';
+  createdAt: Date;
+  read: boolean;
+  conversationId: string;
+  person: PersonCardDto;
+}
+
 export type NotificationDto =
-  LikeReceivedNotificationDto | NewMatchNotificationDto;
+  LikeReceivedNotificationDto | NewMatchNotificationDto | AgentNotificationDto;
 
 export interface NotificationsPageDto {
   notifications: NotificationDto[];

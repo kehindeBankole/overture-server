@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { PERSON_COLUMNS, type PersonRow } from '../users/person-card.js';
+import type { MatchSource } from '../matches/match.entity.js';
 import type { Reaction } from './message-reaction.entity.js';
 
 export interface ActiveMatch {
@@ -13,6 +14,7 @@ export interface ActiveMatch {
 export interface ConversationRow extends PersonRow {
   matchId: string;
   matchedAt: Date;
+  source: MatchSource;
   lastId: string | null;
   lastBody: string | null;
   lastSenderId: string | null;
@@ -75,7 +77,7 @@ export class ChatRepository {
   // index. Unread means the other person's messages after my read time.
   async findConversations(userId: string): Promise<ConversationRow[]> {
     return this.db.query<ConversationRow[]>(
-      `SELECT m.id AS "matchId", m.created_at AS "matchedAt", ${PERSON_COLUMNS},
+      `SELECT m.id AS "matchId", m.created_at AS "matchedAt", m.source, ${PERSON_COLUMNS},
               lm.id AS "lastId", lm.body AS "lastBody",
               lm.sender_id AS "lastSenderId", lm.created_at AS "lastAt",
               (SELECT count(*)::int FROM messages x

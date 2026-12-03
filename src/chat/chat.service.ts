@@ -70,6 +70,7 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
       if (!row.lastId) {
         result.newMatches.push({
           matchId: row.matchId,
+          source: row.source,
           matchedAt: row.matchedAt,
           person,
         });
@@ -77,6 +78,7 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
       }
       result.conversations.push({
         matchId: row.matchId,
+        source: row.source,
         person,
         lastMessage: toPreview(userId, {
           id: row.lastId,

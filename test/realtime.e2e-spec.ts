@@ -87,6 +87,7 @@ describe('realtime /ws (e2e)', () => {
       .expect(200);
     expect(await boLive.next('match.new')).toEqual({
       matchId: res.body.matchId,
+      source: 'discover',
     });
   });
 

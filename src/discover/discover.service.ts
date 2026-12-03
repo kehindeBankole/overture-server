@@ -115,7 +115,10 @@ export class DiscoverService {
     // The liker learns about the match from the response; the other person gets a
     // notification and a realtime event.
     await this.notifications.newMatch(targetId, userId, matchId);
-    this.realtime.sendTo(targetId, { event: 'match.new', data: { matchId } });
+    this.realtime.sendTo(targetId, {
+      event: 'match.new',
+      data: { matchId, source: 'discover' },
+    });
     return { matched: true, matchId };
   }
 
