@@ -251,6 +251,8 @@ export class AgentsService {
       summary: row.summary,
       messageCount: row.messageCount,
       updatedAt: row.updatedAt,
+      goAheadAt: row.goAheadAt,
+      intro: introOf(row),
     };
   }
 
@@ -264,7 +266,6 @@ export class AgentsService {
       whyItCouldWork: row.whyItCouldWork,
       stillChecking: row.stillChecking,
       shared: SHARED_ORDER.filter((label) => row.shared.includes(label)),
-      intro: introOf(row),
     };
   }
 }

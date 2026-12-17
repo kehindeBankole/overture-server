@@ -36,6 +36,14 @@ export interface AgentConversationDto {
   summary: string | null;
   messageCount: number;
   updatedAt: Date;
+  // When you said Go ahead; never the other person's.
+  goAheadAt: Date | null;
+  intro: {
+    state: IntroState;
+    suggestedAt: Date;
+    requestedAt: Date | null;
+    matchId?: string;
+  } | null;
 }
 
 export interface AgentConversationDetailDto extends AgentConversationDto {
@@ -45,12 +53,6 @@ export interface AgentConversationDetailDto extends AgentConversationDto {
   stillChecking: string[];
   // What your agent told the other agent about you.
   shared: string[];
-  intro: {
-    state: IntroState;
-    suggestedAt: Date;
-    requestedAt: Date | null;
-    matchId?: string;
-  } | null;
 }
 
 export interface AgentMessageDto {

@@ -72,7 +72,13 @@ describe('Agent conversations (e2e)', () => {
     (await http().get('/agent').set(as(p)).expect(200)).body;
   const list = async (p: Person, query = '') =>
     (await http().get(`/agent/conversations${query}`).set(as(p)).expect(200))
-      .body as { id: string; status: string; person: { userId: string } }[];
+      .body as {
+      id: string;
+      status: string;
+      goAheadAt: string | null;
+      intro: { state: string } | null;
+      person: { userId: string };
+    }[];
   const detail = async (p: Person, id: string) =>
     (await http().get(`/agent/conversations/${id}`).set(as(p)).expect(200))
       .body;
@@ -163,6 +169,8 @@ describe('Agent conversations (e2e)', () => {
 
     const mine = await act(ada, id, 'start').expect(200);
     expect(mine.body.status).toBe('awaiting_them');
+    expect((await between(ada, bo)).goAheadAt).toEqual(expect.any(String));
+    expect((await between(bo, ada)).goAheadAt).toBeNull();
     expect((await between(bo, ada)).status).toBe('awaiting_you');
     await worker().runDue();
     expect(brain.turns).toHaveLength(0);
@@ -236,6 +244,7 @@ describe('Agent conversations (e2e)', () => {
 
     const first = await act(ada, id, 'intro').expect(200);
     expect(first.body).toEqual({ matched: false });
+    expect((await between(ada, bo)).intro?.state).toBe('waiting_for_them');
     expect((await detail(ada, id)).intro.state).toBe('waiting_for_them');
     expect((await detail(bo, id)).intro.state).toBe('suggested');
 
